@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* ── Themes via CSS variables ── */
+    :root {
+      --bg-body:       #7a8a9a;
+      --bg-window:     #d4d0c8;
+      --bg-digit:      #ece9d8;
+      --bg-operator:   #d4d0c8;
+      --bg-memory:     #d4d0c8;
+      --bg-display:    #ffffff;
+      --bg-history:    #ffffff;
+      --color-title1:  #0a246a;
+      --color-title2:  #a6caf0;
+      --color-memory:  #000080;
+      --color-clear:   #cc0000;
+      --color-active-op: #b8d4e8;
+      --color-hover-bg:  #0a246a;
+      --color-hover-txt: #ffffff;
+    }
+
+    /* Theme: Классический (default — уже в :root) */
+
+    /* Theme: Тёмный */
+    .theme-dark {
+      --bg-body:       #1a1a2e;
+      --bg-window:     #16213e;
+      --bg-digit:      #0f3460;
+      --bg-operator:   #1a1a2e;
+      --bg-memory:     #16213e;
+      --bg-display:    #0d0d1a;
+      --bg-history:    #16213e;
+      --color-title1:  #e94560;
+      --color-title2:  #533483;
+      --color-memory:  #a8dadc;
+      --color-clear:   #e94560;
+      --color-active-op: #533483;
+      --color-hover-bg:  #e94560;
+      --color-hover-txt: #ffffff;
+    }
+    .theme-dark .btn { color: #e0e0e0; }
+    .theme-dark .display { color: #00ff88; }
+    .theme-dark .expression-bar { color: #888; }
+    .theme-dark .memory-indicator { color: #a8dadc; }
+
+    /* Theme: Зелёный */
+    .theme-green {
+      --bg-body:       #1b4332;
+      --bg-window:     #2d6a4f;
+      --bg-digit:      #40916c;
+      --bg-operator:   #1b4332;
+      --bg-memory:     #2d6a4f;
+      --bg-display:    #d8f3dc;
+      --bg-history:    #d8f3dc;
+      --color-title1:  #081c15;
+      --color-title2:  #52b788;
+      --color-memory:  #081c15;
+      --color-clear:   #b7094c;
+      --color-active-op: #74c69d;
+      --color-hover-bg:  #081c15;
+      --color-hover-txt: #d8f3dc;
+    }
+    .theme-green .btn { color: #d8f3dc; }
+    .theme-green .display { color: #081c15; }
+    .theme-green .expression-bar { color: #2d6a4f; }
+    .theme-green .memory-indicator { color: #081c15; }
+
+    /* Theme: Розовый */
+    .theme-pink {
+      --bg-body:       #f8c8d4;
+      --bg-window:     #fde8ee;
+      --bg-digit:      #fff0f5;
+      --bg-operator:   #f9b8c8;
+      --bg-memory:     #fde8ee;
+      --bg-display:    #ffffff;
+      --bg-history:    #fff0f5;
+      --color-title1:  #c2185b;
+      --color-title2:  #f48fb1;
+      --color-memory:  #880e4f;
+      --color-clear:   #ad1457;
+      --color-active-op: #f48fb1;
+      --color-hover-bg:  #c2185b;
+      --color-hover-txt: #ffffff;
+    }
+    .theme-pink .btn { color: #880e4f; }
+    .theme-pink .display { color: #880e4f; }
+    .theme-pink .expression-bar { color: #c2185b; }
+    .theme-pink .memory-indicator { color: #880e4f; }
+
+    body {
+      background: var(--bg-body);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      user-select: none;
+      transition: background 0.3s;
+    }
+
+    .window {
+      width: 322px;
+      background: var(--bg-window);
+      border: 2px solid;
+      border-color: #ffffff #808080 #808080 #ffffff;
+      box-shadow: 2px 2px 0 #000, inset 1px 1px 0 #dfdfdf;
+      transition: background 0.3s;
+    }
+
+    .titlebar {
+      background: linear-gradient(to right, var(--color-title1), var(--color-title2));
+      color: white;
+      padding: 3px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 22px;
+      transition: background 0.3s;
+    }
+
+    .titlebar-title {
+      font-size: 11px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .titlebar-icon {
+      width: 14px;
+      height: 14px;
+      background: #fff;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      color: #000;
+    }
+
+    .titlebar-buttons {
+      display: flex;
+      gap: 2px;
+    }
+
+    .titlebar-btn {
+      width: 16px;
+      height: 14px;
+      background: var(--bg-window);
+      border: 1px solid;
+      border-color: #ffffff #808080 #808080 #ffffff;
+      font-size: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #000;
+    }
+
+    .titlebar-btn:active {
+      border-color: #808080 #ffffff #ffffff #808080;
+    }
+
+    .menubar {
+      background: var(--bg-window);
+      padding: 2px 4px;
+      font-size: 11px;
+      border-bottom: 1px solid #808080;
+    }
+
+    .menubar span {
+      padding: 1px 6px;
+      cursor: pointer;
+    }
+
+    .menubar span:hover {
+      background: var(--color-hover-bg);
+      color: var(--color-hover-txt);
+    }
+
+    .calc-body {
+      padding: 6px;
+    }
+
+    /* Display area */
+    .display-area {
+      background: var(--bg-window);
+      margin-bottom: 4px;
+    }
+
+    .memory-indicator {
+      font-size: 11px;
+      color: var(--color-memory);
+      height: 14px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+    }
+
+    .memory-indicator span {
+      visibility: hidden;
+      font-weight: bold;
+    }
+
+    .memory-indicator span.active {
+      visibility: visible;
+    }
+
+    .display {
+      background: var(--bg-display);
+      border: 2px solid;
+      border-color: #808080 #ffffff #ffffff #808080;
+      text-align: right;
+      padding: 2px 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 24px;
+      height: 40px;
+      line-height: 36px;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: font-size 0.05s, background 0.3s, color 0.3s;
+    }
+    .display.error-text {
+      font-size: 13px;
+      color: #cc0000;
+      line-height: 36px;
+    }
+
+    .expression-bar {
+      font-size: 10px;
+      color: #555;
+      text-align: right;
+      padding: 1px 4px;
+      height: 14px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    /* Button grid */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      height: 28px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 2px solid;
+      border-color: #ffffff #808080 #808080 #ffffff;
+      background: var(--bg-window);
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 1px 1px 0 #efefef;
+      transition: background 0.3s, color 0.3s;
+      outline: none;
+    }
+
+    .btn:active, .btn.pressed {
+      border-color: #808080 #ffffff #ffffff #808080;
+      box-shadow: inset 1px 1px 0 #808080;
+      filter: brightness(0.88);
+    }
+
+    .btn-digit {
+      background: var(--bg-digit);
+      border-color: #ffffff #808080 #808080 #ffffff;
+      box-shadow: inset 1px 1px 0 #fffff0;
+    }
+
+    .btn-digit:active, .btn-digit.pressed {
+      border-color: #808080 #ffffff #ffffff #808080;
+      filter: brightness(0.88);
+    }
+
+    .btn-operator {
+      background: var(--bg-operator);
+    }
+
+    .btn-clear {
+      color: var(--color-clear) !important;
+      font-weight: bold;
+    }
+
+    .btn-equals {
+      grid-row: span 2;
+      height: 59px;
+      background: var(--bg-operator);
+    }
+
+    .btn-zero {
+      grid-column: span 2;
+      width: 100%;
+    }
+
+    .btn-memory {
+      font-size: 10px;
+      background: var(--bg-memory);
+      color: var(--color-memory) !important;
+    }
+
+    /* History panel */
+    .history-panel {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 200px;
+      height: 100%;
+      background: var(--bg-history);
+      border-left: 2px solid #808080;
+      flex-direction: column;
+      font-size: 11px;
+      z-index: 10;
+    }
+
+    .history-panel.open {
+      display: flex;
+    }
+
+    .history-header {
+      background: var(--bg-window);
+      padding: 4px 6px;
+      font-weight: bold;
+      border-bottom: 1px solid #808080;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .history-entry {
+      padding: 3px 4px;
+      cursor: pointer;
+      border-bottom: 1px solid #eee;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+    }
+
+    .history-entry:hover {
+      background: var(--color-hover-bg);
+      color: var(--color-hover-txt);
+    }
+
+    .history-entry .expr { color: #555; font-size: 9px; }
+    .history-entry:hover .expr { color: #ccc; }
+    .history-entry .res { font-weight: bold; }
+
+    .history-empty {
+      color: #888;
+      text-align: center;
+      padding: 10px;
+      font-style: italic;
+    }
+
+    .history-footer {
+      padding: 4px;
+      border-top: 1px solid #808080;
+      background: var(--bg-window);
+    }
+
+    .history-footer button {
+      width: 100%;
+      font-size: 10px;
+      padding: 2px;
+      cursor: pointer;
+      background: var(--bg-window);
+      border: 2px solid;
+      border-color: #ffffff #808080 #808080 #ffffff;
+    }
+
+    .history-footer button:active {
+      border-color: #808080 #ffffff #ffffff #808080;
+    }
+
+    .window-wrapper {
+      position: relative;
+    }
+
+    /* Draggable cursor on titlebar */
+    .titlebar { cursor: default; }
+    .titlebar:active { cursor: grabbing; }
+
+    /* Tooltip */
+    .btn[title]:hover::after {
+      content: attr(title);
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffe1;
+      border: 1px solid #808080;
+      padding: 1px 4px;
+      font-size: 10px;
+      white-space: nowrap;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .btn { position: relative; }
+
+    /* Active operator highlight */
+    .btn-operator.active-op {
+      background: var(--color-active-op);
+      border-color: #808080 #ffffff #ffffff #808080;
+    }
+    }
+
+    /* Scrollbar for history */
+    .history-list::-webkit-scrollbar { width: 8px; }
+    .history-list::-webkit-scrollbar-track { background: #d4d0c8; }
+    .history-list::-webkit-scrollbar-thumb { background: #808080; border: 1px solid #fff; }
+  </style>
+</head>
+<body>
+
+<div class="window-wrapper">
+  <div class="window">
+    <!-- Title bar -->
+    <div class="titlebar">
+      <div class="titlebar-title">
+        <div class="titlebar-icon">🖩</div>
+        Калькулятор
+      </div>
+      <div class="titlebar-buttons">
+        <div class="titlebar-btn">_</div>
+        <div class="titlebar-btn">□</div>
+        <div class="titlebar-btn" style="color:#cc0000;font-weight:bold;">✕</div>
+      </div>
+    </div>
+
+    <!-- Menu bar -->
+    <div class="menubar">
+      <span id="menuView" style="position:relative">Вид
+        <div id="themeMenu" style="
+          display:none; position:absolute; top:18px; left:0;
+          background:var(--bg-window); border:2px solid; border-color:#ffffff #808080 #808080 #ffffff;
+          z-index:200; min-width:160px; box-shadow:2px 2px 4px rgba(0,0,0,0.3);
+        ">
+          <div class="theme-item" data-theme="" style="padding:3px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:6px">
+            <span style="display:inline-block;width:12px;height:12px;background:#d4d0c8;border:1px solid #808080;border-radius:2px"></span>Классический
+          </div>
+          <div class="theme-item" data-theme="theme-dark" style="padding:3px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:6px">
+            <span style="display:inline-block;width:12px;height:12px;background:#16213e;border:1px solid #e94560;border-radius:2px"></span>Тёмный
+          </div>
+          <div class="theme-item" data-theme="theme-green" style="padding:3px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:6px">
+            <span style="display:inline-block;width:12px;height:12px;background:#2d6a4f;border:1px solid #52b788;border-radius:2px"></span>Зелёный
+          </div>
+          <div class="theme-item" data-theme="theme-pink" style="padding:3px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:6px">
+            <span style="display:inline-block;width:12px;height:12px;background:#fde8ee;border:1px solid #c2185b;border-radius:2px"></span>Розовый
+          </div>
+        </div>
+      </span>
+      <span id="menuHistory">История</span>
+      <span>Справка</span>
+    </div>
+
+    <!-- Calculator body -->
+    <div class="calc-body">
+      <!-- Display -->
+      <div class="display-area">
+        <div class="memory-indicator"><span id="memIndicator">M</span></div>
+        <div class="display" id="display">0</div>
+        <div class="expression-bar" id="exprBar">&nbsp;</div>
+      </div>
+
+      <!-- Button grid: 5 columns -->
+      <!-- Row 1: MC MR MS M+ M- -->
+      <div class="btn-grid">
+        <button class="btn btn-memory" id="btn-MC"   data-action="MC"    title="Очистить память">MC</button>
+        <button class="btn btn-memory" id="btn-MR"   data-action="MR"    title="Вспомнить из памяти">MR</button>
+        <button class="btn btn-memory" id="btn-MS"   data-action="MS"    title="Сохранить в память">MS</button>
+        <button class="btn btn-memory" id="btn-Madd" data-action="M+"    title="Прибавить к памяти">M+</button>
+        <button class="btn btn-memory" id="btn-Msub" data-action="M-"    title="Вычесть из памяти">M−</button>
+
+        <!-- Row 2: ← CE C ± √ -->
+        <button class="btn" data-action="BACK"    title="Удалить последнюю цифру">←</button>
+        <button class="btn" data-action="CE"      title="Очистить ввод">CE</button>
+        <button class="btn btn-clear" data-action="C" title="Полный сброс">C</button>
+        <button class="btn" data-action="NEGATE"  title="Сменить знак">±</button>
+        <button class="btn" data-action="SQRT"    title="Квадратный корень">√</button>
+
+        <!-- Row 3: 7 8 9 ÷ % -->
+        <button class="btn btn-digit" data-action="7">7</button>
+        <button class="btn btn-digit" data-action="8">8</button>
+        <button class="btn btn-digit" data-action="9">9</button>
+        <button class="btn btn-operator" data-action="/" title="Деление">÷</button>
+        <button class="btn" data-action="PERCENT" title="Процент">%</button>
+
+        <!-- Row 4: 4 5 6 × 1/x -->
+        <button class="btn btn-digit" data-action="4">4</button>
+        <button class="btn btn-digit" data-action="5">5</button>
+        <button class="btn btn-digit" data-action="6">6</button>
+        <button class="btn btn-operator" data-action="*" title="Умножение">×</button>
+        <button class="btn" data-action="RECIP"   title="Обратное число (1/x)">1/x</button>
+
+        <!-- Row 5: 1 2 3 − = (spans 2 rows) -->
+        <button class="btn btn-digit" data-action="1">1</button>
+        <button class="btn btn-digit" data-action="2">2</button>
+        <button class="btn btn-digit" data-action="3">3</button>
+        <button class="btn btn-operator" data-action="-" title="Вычитание">−</button>
+        <button class="btn btn-equals" data-action="=" title="Вычислить">=</button>
+
+        <!-- Row 6: 0 (span 2) , + -->
+        <button class="btn btn-digit btn-zero" data-action="0">0</button>
+        <button class="btn btn-digit" data-action="," title="Десятичный разделитель">,</button>
+        <button class="btn btn-operator" data-action="+" title="Сложение">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History panel -->
+  <div class="history-panel" id="historyPanel">
+    <div class="history-header">
+      <span>История</span>
+      <span style="cursor:pointer" id="historyClose">✕</span>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">История пуста</div>
+    </div>
+    <div class="history-footer">
+      <button id="historyClear">Очистить историю</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const MAX_DIGITS = 16;
+const MAX_HISTORY = 20;
+
+let state = {
+  phase: 'IDLE',          // IDLE | ENTERING | OP_ENTERED | RESULT | ERROR
+  display: '0',
+  firstOperand: null,
+  operator: null,
+  lastOperator: null,
+  lastOperand: null,
+  memory: 0,
+  history: [],
+  activeKey: null
+};
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function parseNum(s) {
+  return parseFloat(s.replace(',', '.'));
+}
+
+function formatNum(n) {
+  if (!isFinite(n)) return 'Переполнение';
+  const abs = Math.abs(n);
+  if (abs !== 0 && (abs >= 1e16 || abs < 1e-9)) {
+    let s = n.toExponential(13);
+    s = s.replace('.', ',').replace('e+', 'E+').replace('e-', 'E-');
+    return s;
+  }
+  let s = n.toPrecision(15);
+  s = parseFloat(s).toString();
+  if (s.includes('.')) {
+    s = s.replace('.', ',');
+  }
+  return s;
+}
+
+function countSignificant(s) {
+  return s.replace(',', '').replace('-', '').replace(/^0+/, '').length;
+}
+
+// ─── Compute ─────────────────────────────────────────────────────────────────
+function compute(a, op, b) {
+  switch (op) {
+    case '+': return a + b;
+    case '-': return a - b;
+    case '*': return a * b;
+    case '/':
+      if (b === 0) return 'DIV_ZERO';
+      return a / b;
+  }
+}
+
+// ─── Render ──────────────────────────────────────────────────────────────────
+function render() {
+  const dispEl = document.getElementById('display');
+  dispEl.textContent = state.display;
+
+  // adaptive font size
+  const len = state.display.length;
+  if (state.phase === 'ERROR') {
+    dispEl.style.fontSize = '13px';
+    dispEl.classList.add('error-text');
+  } else {
+    dispEl.classList.remove('error-text');
+    if (len <= 9)       dispEl.style.fontSize = '24px';
+    else if (len <= 12) dispEl.style.fontSize = '20px';
+    else if (len <= 15) dispEl.style.fontSize = '16px';
+    else                dispEl.style.fontSize = '13px';
+  }
+
+  // expression bar
+  const exprBar = document.getElementById('exprBar');
+  if (state.firstOperand !== null && state.operator) {
+    const opSym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[state.operator];
+    exprBar.textContent = formatNum(state.firstOperand) + ' ' + opSym;
+  } else {
+    exprBar.innerHTML = '&nbsp;';
+  }
+
+  // memory indicator
+  const memEl = document.getElementById('memIndicator');
+  memEl.classList.toggle('active', state.memory !== 0);
+
+  // highlight active operator button
+  document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+  if (state.phase === 'OP_ENTERED' && state.operator) {
+    const opBtn = document.querySelector(`.btn-operator[data-action="${state.operator}"]`);
+    if (opBtn) opBtn.classList.add('active-op');
+  }
+
+  // history (only if panel open)
+  if (document.getElementById('historyPanel').classList.contains('open')) {
+    renderHistory();
+  }
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (state.history.length === 0) {
+    list.innerHTML = '<div class="history-empty">История пуста</div>';
+    return;
+  }
+  list.innerHTML = '';
+  [...state.history].reverse().forEach((entry, i) => {
+    const div = document.createElement('div');
+    div.className = 'history-entry';
+    div.innerHTML = `<div class="expr">${entry.expression}</div><div class="res">= ${entry.result}</div>`;
+    div.addEventListener('click', () => {
+      state.display = entry.result;
+      state.phase = 'RESULT';
+      state.firstOperand = null;
+      state.operator = null;
+      document.getElementById('historyPanel').classList.remove('open');
+      render();
+    });
+    list.appendChild(div);
+  });
+}
+
+// ─── Actions ─────────────────────────────────────────────────────────────────
+function handleAction(action) {
+  const s = state;
+
+  // Digits 0-9
+  if (/^[0-9]$/.test(action)) {
+    if (s.phase === 'IDLE' || s.phase === 'RESULT' || s.phase === 'ERROR') {
+      // after result or error — start fresh number, keep firstOperand cleared
+      s.display = action === '0' ? '0' : action;
+      s.firstOperand = null;
+      s.operator = null;
+      s.phase = 'ENTERING';
+    } else if (s.phase === 'OP_ENTERED') {
+      s.display = action === '0' ? '0' : action;
+      s.phase = 'ENTERING';
+    } else {
+      // ENTERING
+      if (s.display === '0' && action !== '0') {
+        s.display = action;
+      } else if (s.display !== '0' || action !== '0') {
+        if (countSignificant(s.display) < MAX_DIGITS) {
+          if (s.display === '0') s.display = action;
+          else s.display += action;
+        }
+      }
+    }
+    render(); return;
+  }
+
+  // Decimal
+  if (action === ',') {
+    if (s.phase === 'RESULT' || s.phase === 'ERROR' || s.phase === 'OP_ENTERED') {
+      s.display = '0,';
+      s.phase = 'ENTERING';
+    } else if (!s.display.includes(',')) {
+      s.display += ',';
+      s.phase = 'ENTERING';
+    }
+    render(); return;
+  }
+
+  // Operators + - * /
+  if (['+', '-', '*', '/'].includes(action)) {
+    if (s.phase === 'ERROR') { render(); return; }
+    if (s.phase === 'ENTERING' && s.firstOperand !== null && s.operator) {
+      // chain: compute first
+      const result = compute(s.firstOperand, s.operator, parseNum(s.display));
+      if (result === 'DIV_ZERO') {
+        s.display = 'Деление на ноль'; s.phase = 'ERROR'; render(); return;
+      }
+      s.firstOperand = result;
+      s.display = formatNum(result);
+    } else if (s.phase !== 'OP_ENTERED') {
+      s.firstOperand = parseNum(s.display);
+    }
+    s.operator = action;
+    s.phase = 'OP_ENTERED';
+    render(); return;
+  }
+
+  // Equals
+  if (action === '=') {
+    if (s.phase === 'ERROR') { render(); return; }
+    let a, op, b;
+    if (s.phase === 'RESULT') {
+      // repeat last operation
+      a = parseNum(s.display);
+      op = s.lastOperator;
+      b = s.lastOperand;
+    } else {
+      a = s.firstOperand !== null ? s.firstOperand : parseNum(s.display);
+      op = s.operator;
+      b = (s.phase === 'ENTERING') ? parseNum(s.display) : a;
+    }
+    if (!op) { render(); return; }
+    const result = compute(a, op, b);
+    if (result === 'DIV_ZERO') {
+      s.display = 'Деление на ноль'; s.phase = 'ERROR';
+      s.firstOperand = null; s.operator = null;
+      render(); return;
+    }
+    // save to history
+    const opSym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[op];
+    const expr = `${formatNum(a)} ${opSym} ${formatNum(b)}`;
+    const res = formatNum(result);
+    s.history.push({ expression: expr, result: res });
+    if (s.history.length > MAX_HISTORY) s.history.shift();
+    try { localStorage.setItem('calc-history', JSON.stringify(s.history)); } catch(e) {}
+
+    s.lastOperator = op;
+    s.lastOperand = b;
+    s.display = res;
+    s.firstOperand = null;
+    s.operator = null;
+    s.phase = 'RESULT';
+    render(); return;
+  }
+
+  // Clear (C)
+  if (action === 'C') {
+    s.display = '0'; s.phase = 'IDLE';
+    s.firstOperand = null; s.operator = null;
+    s.lastOperator = null; s.lastOperand = null;
+    s.memory = 0;
+    render(); return;
+  }
+
+  // Clear Entry (CE)
+  if (action === 'CE') {
+    s.display = '0';
+    s.phase = s.operator ? 'OP_ENTERED' : 'IDLE';
+    render(); return;
+  }
+
+  // Backspace
+  if (action === 'BACK') {
+    if (s.phase === 'RESULT' || s.phase === 'ERROR') {
+      s.display = '0'; s.phase = 'IDLE';
+    } else if (s.phase === 'ENTERING') {
+      if (s.display.length > 1) {
+        s.display = s.display.slice(0, -1);
+        if (s.display === '-') s.display = '0';
+      } else {
+        s.display = '0';
+      }
+    }
+    render(); return;
+  }
+
+  // Negate (±)
+  if (action === 'NEGATE') {
+    const n = parseNum(s.display);
+    if (n !== 0) {
+      s.display = formatNum(-n);
+      s.phase = 'ENTERING';
+    }
+    render(); return;
+  }
+
+  // Percent (%)
+  if (action === 'PERCENT') {
+    const b = parseNum(s.display);
+    let result;
+    if (s.firstOperand !== null && s.operator) {
+      result = s.firstOperand * b / 100;
+    } else {
+      result = b / 100;
+    }
+    s.display = formatNum(result);
+    s.phase = 'ENTERING';
+    render(); return;
+  }
+
+  // Reciprocal (1/x)
+  if (action === 'RECIP') {
+    const n = parseNum(s.display);
+    if (n === 0) {
+      s.display = 'Деление на ноль'; s.phase = 'ERROR';
+    } else {
+      s.display = formatNum(1 / n);
+      s.phase = 'ENTERING';
+    }
+    render(); return;
+  }
+
+  // Square root (√)
+  if (action === 'SQRT') {
+    const n = parseNum(s.display);
+    if (n < 0) {
+      s.display = 'Недопустимый ввод'; s.phase = 'ERROR';
+    } else {
+      s.display = formatNum(Math.sqrt(n));
+      s.phase = 'ENTERING';
+    }
+    render(); return;
+  }
+
+  // Memory
+  if (action === 'MS') { s.memory = parseNum(s.display); render(); return; }
+  if (action === 'MR') {
+    if (s.memory !== 0) { s.display = formatNum(s.memory); s.phase = 'ENTERING'; }
+    render(); return;
+  }
+  if (action === 'M+') { s.memory += parseNum(s.display); render(); return; }
+  if (action === 'M-') { s.memory -= parseNum(s.display); render(); return; }
+  if (action === 'MC') { s.memory = 0; render(); return; }
+}
+
+// ─── Button clicks ────────────────────────────────────────────────────────────
+document.querySelectorAll('.btn[data-action]').forEach(btn => {
+  btn.addEventListener('mousedown', () => {
+    btn.classList.add('pressed');
+  });
+  btn.addEventListener('mouseup', () => {
+    btn.classList.remove('pressed');
+    handleAction(btn.dataset.action);
+  });
+  btn.addEventListener('mouseleave', () => {
+    btn.classList.remove('pressed');
+  });
+});
+
+// ─── Keyboard ─────────────────────────────────────────────────────────────────
+const keyMap = {
+  '0':'0','1':'1','2':'2','3':'3','4':'4',
+  '5':'5','6':'6','7':'7','8':'8','9':'9',
+  '+':'+', '-':'-', '*':'*', '/':'/',
+  'Enter':'=', '=':'=',
+  'Escape':'C', 'Backspace':'BACK',
+  ',':',', '.':','
+};
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('historyPanel').classList.contains('open')) return;
+  const action = keyMap[e.key];
+  if (!action) return;
+  e.preventDefault();
+
+  // visual feedback
+  const btn = document.querySelector(`.btn[data-action="${action}"]`);
+  if (btn) {
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 150);
+  }
+  handleAction(action);
+});
+
+// ─── Drag window ─────────────────────────────────────────────────────────────
+(function() {
+  const wrapper = document.querySelector('.window-wrapper');
+  const titlebar = document.querySelector('.titlebar');
+  let dragging = false, ox = 0, oy = 0;
+
+  // Make wrapper absolutely positioned for dragging
+  wrapper.style.position = 'relative';
+  const bodyStyle = document.body.style;
+
+  titlebar.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('titlebar-btn')) return;
+    dragging = true;
+    const rect = wrapper.getBoundingClientRect();
+    ox = e.clientX - rect.left;
+    oy = e.clientY - rect.top;
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = rect.left + 'px';
+    wrapper.style.top = rect.top + 'px';
+    wrapper.style.margin = '0';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    wrapper.style.left = (e.clientX - ox) + 'px';
+    wrapper.style.top  = (e.clientY - oy) + 'px';
+  });
+
+  document.addEventListener('mouseup', () => { dragging = false; });
+})();
+
+// ─── History panel ────────────────────────────────────────────────────────────
+document.getElementById('menuHistory').addEventListener('click', () => {
+  const panel = document.getElementById('historyPanel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) renderHistory();
+});
+
+document.getElementById('historyClose').addEventListener('click', () => {
+  document.getElementById('historyPanel').classList.remove('open');
+});
+
+document.getElementById('historyClear').addEventListener('click', () => {
+  state.history = [];
+  try { localStorage.removeItem('calc-history'); } catch(e) {}
+  renderHistory();
+});
+
+// click outside history panel to close
+document.addEventListener('mousedown', e => {
+  const panel = document.getElementById('historyPanel');
+  if (panel.classList.contains('open') && !panel.contains(e.target) &&
+      e.target.id !== 'menuHistory') {
+    panel.classList.remove('open');
+  }
+});
+
+// ─── Theme switcher ───────────────────────────────────────────────────────────
+const themes = ['', 'theme-dark', 'theme-green', 'theme-pink'];
+const themeNames = { '': 'Классический', 'theme-dark': 'Тёмный', 'theme-green': 'Зелёный', 'theme-pink': 'Розовый' };
+
+function applyTheme(theme) {
+  const wrapper = document.querySelector('.window-wrapper');
+  themes.forEach(t => { if (t) wrapper.classList.remove(t); });
+  if (theme) wrapper.classList.add(theme);
+  document.body.className = theme ? theme + '-body' : '';
+  // update body bg via CSS var — body doesn't inherit from wrapper, so set directly
+  const map = {
+    '':            '#7a8a9a',
+    'theme-dark':  '#1a1a2e',
+    'theme-green': '#1b4332',
+    'theme-pink':  '#f8c8d4'
+  };
+  document.body.style.background = map[theme] || '#7a8a9a';
+  // mark active item
+  document.querySelectorAll('.theme-item').forEach(el => {
+    el.style.fontWeight = el.dataset.theme === theme ? 'bold' : 'normal';
+    el.style.background = el.dataset.theme === theme ? 'var(--color-hover-bg)' : '';
+    el.style.color      = el.dataset.theme === theme ? 'var(--color-hover-txt)' : '';
+  });
+  try { localStorage.setItem('calc-theme', theme); } catch(e) {}
+}
+
+// View menu toggle
+const menuView = document.getElementById('menuView');
+const themeMenu = document.getElementById('themeMenu');
+
+menuView.addEventListener('click', e => {
+  e.stopPropagation();
+  themeMenu.style.display = themeMenu.style.display === 'none' ? 'block' : 'none';
+});
+
+document.querySelectorAll('.theme-item').forEach(item => {
+  item.addEventListener('mouseenter', () => { item.style.background = 'var(--color-hover-bg)'; item.style.color = 'var(--color-hover-txt)'; });
+  item.addEventListener('mouseleave', () => { item.style.background = ''; item.style.color = ''; });
+  item.addEventListener('click', e => {
+    e.stopPropagation();
+    applyTheme(item.dataset.theme);
+    themeMenu.style.display = 'none';
+  });
+});
+
+document.addEventListener('click', () => { themeMenu.style.display = 'none'; });
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+try {
+  const saved = localStorage.getItem('calc-history');
+  if (saved) state.history = JSON.parse(saved);
+} catch(e) {}
+
+try {
+  const savedTheme = localStorage.getItem('calc-theme') || '';
+  applyTheme(savedTheme);
+} catch(e) { applyTheme(''); }
+
+render();
+</script>
+</body>
+</html>
