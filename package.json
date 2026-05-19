@@ -1,0 +1,14 @@
+{
+  "name": "windows-calculator",
+  "version": "1.0.0",
+  "description": "Windows Classic Calculator — static web app",
+  "scripts": {
+    "start": "serve . -p ${PORT:-3000} -s"
+  },
+  "dependencies": {
+    "serve": "14.2.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
